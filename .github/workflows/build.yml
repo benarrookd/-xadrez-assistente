@@ -1,0 +1,37 @@
+name: Build APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Gerar projeto
+        run: bash gerar.sh
+      - name: Compilar Stockfish para Android
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          git clone --depth 1 --branch sf_17.1 https://github.com/official-stockfish/Stockfish.git sf || git clone --depth 1 https://github.com/official-stockfish/Stockfish.git sf
+          cd sf/src
+          make -j4 build ARCH=armv8 COMP=ndk
+          make strip ARCH=armv8 COMP=ndk || true
+          mkdir -p ../../app/src/main/jniLibs/arm64-v8a
+          cp stockfish ../../app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          make clean ARCH=armv8 COMP=ndk
+          (make -j4 build ARCH=armv7-neon COMP=ndk && (make strip ARCH=armv7-neon COMP=ndk || true) && mkdir -p ../../app/src/main/jniLibs/armeabi-v7a && cp stockfish ../../app/src/main/jniLibs/armeabi-v7a/libstockfish.so) || echo "Versao 32 bits falhou, seguindo so com 64 bits"
+      - name: Compilar APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xadrez-assistente-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
