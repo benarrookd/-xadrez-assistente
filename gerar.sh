@@ -16,6 +16,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 rootProject.name = "XadrezAssistente"
@@ -59,7 +60,7 @@ android {
 }
 
 dependencies {
-    implementation("com.github.bhlangonijr:chesslib:1.3.3")
+    implementation("com.github.bhlangonijr:chesslib:1.3.7")
 }
 FIM
 
